@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mastering Academic Referencing with Zotero & AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #1d4ed8;
+        --accent: #0ea5e9;
+        --success: #16a34a;
+        --danger: #dc2626;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .wrapper {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      /* ---------- Sidebar ---------- */
+      .sidebar {
+        width: 300px;
+        background: #020617;
+        color: white;
+        padding: 30px;
+      }
+      .sidebar h2 {
+        font-size: 18px;
+        margin-bottom: 30px;
+        line-height: 1.4;
+      }
+      .nav-item {
+        background: #0f172a;
+        padding: 14px 16px;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .nav-item.active {
+        background: var(--primary);
+        opacity: 1;
+      }
+      .nav-item.unlocked {
+        opacity: 1;
+        cursor: pointer;
+      }
+
+      /* ---------- Main ---------- */
+      .main {
+        flex: 1;
+        padding: 40px;
+        display: flex;
+        justify-content: center;
+      }
+      .card {
+        width: 100%;
+        max-width: 900px;
+        background: var(--card);
+        border-radius: 20px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12);
+        padding: 40px;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .timer {
+        font-weight: 600;
+        color: var(--primary);
+      }
+      .timer.low {
+        color: var(--danger);
+      }
+
+      .progress {
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 25px;
+      }
+      .progress-bar {
+        height: 100%;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+      }
+
+      .meta {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .question {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+
+      .option {
+        background: #f1f5f9;
+        padding: 14px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        cursor: pointer;
+      }
+      .option:hover {
+        background: #e0e7ff;
+      }
+      .option.correct {
+        background: #dcfce7;
+        border: 2px solid var(--success);
+      }
+      .option.wrong {
+        background: #fee2e2;
+        border: 2px solid var(--danger);
+      }
+
+      .feedback {
+        margin-top: 20px;
+        padding: 20px;
+        border-radius: 14px;
+        background: #eef2ff;
+      }
+
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 30px;
+      }
+      button {
+        padding: 14px 28px;
+        border: none;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #e5e7eb;
+        color: #111827;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="wrapper">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <h2>Mastering Academic Referencing<br />with Zotero & AI</h2>
+        <div id="sidebar"></div>
+      </div>
+
+      <!-- Main -->
+      <div class="main">
+        <div class="card">
+          <div class="header">
+            <div id="levelTitle"></div>
+            <div id="timer" class="timer"></div>
+          </div>
+
+          <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+
+          <div id="quiz"></div>
+
+          <div class="controls">
+            <button class="secondary" onclick="prevQ()">Back</button>
+            <button onclick="nextQ()">Next</button>
+          </div>
+
+          <div id="final" class="hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ================= LEVEL DATA ================= */
+      const levels = [
+        {
+          title: "Level 1 – Literature Review Practice",
+          time: 300,
+          questions: [
+            {
+              q: "You paraphrase an idea from a journal article. What must you do?",
+              options: [
+                "Nothing",
+                "Add an in-text citation",
+                "Reference list only",
+                "Ask AI to rephrase",
+              ],
+              answer: 1,
+              explanation:
+                "Paraphrasing still requires acknowledging the original source.",
+            },
+            {
+              q: "Why cite multiple studies in one paragraph?",
+              options: [
+                "Word count",
+                "Clarify source attribution",
+                "APA requires it",
+                "Improve grammar",
+              ],
+              answer: 1,
+              explanation:
+                "Readers must know which claim comes from which source.",
+            },
+            {
+              q: "What is the main purpose of a literature review?",
+              options: [
+                "Summarise articles",
+                "Position your research",
+                "Increase citations",
+                "Avoid plagiarism",
+              ],
+              answer: 1,
+              explanation:
+                "A literature review situates your study within existing research.",
+            },
+            {
+              q: "What weakens a literature review most?",
+              options: [
+                "Few sources",
+                "Uncited claims",
+                "Older studies",
+                "Long paragraphs",
+              ],
+              answer: 1,
+              explanation: "Uncited claims break academic credibility.",
+            },
+            {
+              q: "Why is synthesis important?",
+              options: [
+                "Shorter text",
+                "Connect ideas across studies",
+                "Avoid citations",
+                "Use AI",
+              ],
+              answer: 1,
+              explanation:
+                "Synthesis demonstrates critical engagement with literature.",
+            },
+            {
+              q: "Why must obvious claims still be cited?",
+              options: [
+                "APA rule",
+                "Readers must verify evidence",
+                "AI expects it",
+                "Formatting",
+              ],
+              answer: 1,
+              explanation: "Academic claims must always be traceable.",
+            },
+            {
+              q: "What is responsible action if you forget a source?",
+              options: [
+                "Paraphrase",
+                "Find the original source",
+                "Cite similar work",
+                "Delete text",
+              ],
+              answer: 1,
+              explanation: "Ideas must be traceable to their original authors.",
+            },
+            {
+              q: "Why avoid relying on one source?",
+              options: [
+                "APA rule",
+                "Bias risk",
+                "Formatting",
+                "Plagiarism software",
+              ],
+              answer: 1,
+              explanation: "Multiple perspectives strengthen arguments.",
+            },
+            {
+              q: "What demonstrates ethical referencing?",
+              options: [
+                "Many sources",
+                "Clear acknowledgement",
+                "Avoid quotes",
+                "Use AI",
+              ],
+              answer: 1,
+              explanation: "Ethics require transparent attribution.",
+            },
+            {
+              q: "What shows strong academic judgement?",
+              options: [
+                "Quantity",
+                "Relevant, accurate citations",
+                "AI output",
+                "Recent sources",
+              ],
+              answer: 1,
+              explanation: "Quality and relevance matter more than quantity.",
+            },
+          ],
+        },
+        {
+          title: "Level 2 – APA 7 In-text Citations",
+          time: 300,
+          questions: [
+            {
+              q: "Which is a correct narrative citation?",
+              options: [
+                "(Smith, 2021)",
+                "Smith (2021) argues",
+                "Smith, 2021",
+                "(2021, Smith)",
+              ],
+              answer: 1,
+              explanation:
+                "Narrative citations integrate the author into the sentence.",
+            },
+            {
+              q: "When are page numbers required?",
+              options: [
+                "Always",
+                "For direct quotations",
+                "Never",
+                "Only summaries",
+              ],
+              answer: 1,
+              explanation: "APA requires page numbers for direct quotes.",
+            },
+            {
+              q: "What is wrong with citing once per paragraph?",
+              options: [
+                "Overcitation",
+                "Unclear attribution",
+                "Formatting",
+                "AI error",
+              ],
+              answer: 1,
+              explanation:
+                "Readers may not know which ideas belong to the source.",
+            },
+            {
+              q: "Which is a parenthetical citation?",
+              options: [
+                "Smith (2021)",
+                "(Smith, 2021)",
+                "Smith, 2021",
+                "2021 Smith",
+              ],
+              answer: 1,
+              explanation: "Parenthetical citations use brackets.",
+            },
+            {
+              q: "Why cite paraphrases?",
+              options: [
+                "APA rule",
+                "Ideas belong to authors",
+                "AI",
+                "Formatting",
+              ],
+              answer: 1,
+              explanation: "Ideas must be credited, not just wording.",
+            },
+            {
+              q: "What is an APA error?",
+              options: ["Missing year", "Comma", "Sentence case", "Italics"],
+              answer: 0,
+              explanation: "The year is required in in-text citations.",
+            },
+            {
+              q: "How should multiple sources be cited?",
+              options: ["Only one", "All relevant", "AI output", "Oldest only"],
+              answer: 1,
+              explanation: "All relevant sources should be acknowledged.",
+            },
+            {
+              q: "What is self-plagiarism?",
+              options: [
+                "Reusing own work without citation",
+                "Quoting",
+                "AI use",
+                "Group work",
+              ],
+              answer: 0,
+              explanation: "Reusing prior work without citation is unethical.",
+            },
+            {
+              q: "What improves traceability?",
+              options: ["Longer text", "Clear citations", "AI", "Formatting"],
+              answer: 1,
+              explanation: "Clear citations allow verification.",
+            },
+            {
+              q: "Safest citation practice?",
+              options: [
+                "Minimal citation",
+                "Explicit attribution",
+                "AI paraphrase",
+                "Long quotes",
+              ],
+              answer: 1,
+              explanation: "Explicit attribution avoids ambiguity.",
+            },
+          ],
+        },
+        {
+          title: "Level 3 – APA 7 Reference Lists",
+          time: 300,
+          questions: [
+            {
+              q: "Why must references appear in text?",
+              options: ["APA rule", "Accountability", "Formatting", "AI"],
+              answer: 1,
+              explanation: "Readers must see how evidence supports claims.",
+            },
+            {
+              q: "Most serious reference error?",
+              options: ["Spacing", "Wrong author", "Comma", "Font"],
+              answer: 1,
+              explanation: "Incorrect authors prevent verification.",
+            },
+            {
+              q: "Why include DOIs?",
+              options: ["Looks good", "Stable access", "AI", "Plagiarism"],
+              answer: 1,
+              explanation: "DOIs provide permanent access.",
+            },
+            {
+              q: "What must be checked after Zotero import?",
+              options: ["Everything", "Nothing", "Font", "Order"],
+              answer: 0,
+              explanation: "Metadata can be incorrect.",
+            },
+            {
+              q: "What undermines credibility most?",
+              options: [
+                "Missing italics",
+                "Fake sources",
+                "Spacing",
+                "Year order",
+              ],
+              answer: 1,
+              explanation: "Fabricated sources are a serious violation.",
+            },
+            {
+              q: "Why alphabetise references?",
+              options: ["APA only", "Ease of checking", "AI", "Length"],
+              answer: 1,
+              explanation: "Alphabetisation aids retrieval.",
+            },
+            {
+              q: "What is sentence case?",
+              options: [
+                "All caps",
+                "Lowercase title",
+                "First word capitalised",
+                "APA optional",
+              ],
+              answer: 2,
+              explanation: "APA uses sentence case for article titles.",
+            },
+            {
+              q: "Why verify AI references?",
+              options: ["Formatting", "Hallucinations", "APA", "Speed"],
+              answer: 1,
+              explanation: "AI may generate non-existent sources.",
+            },
+            {
+              q: "Uncited reference list entries are:",
+              options: [
+                "Acceptable",
+                "Problematic",
+                "Preferred",
+                "APA variation",
+              ],
+              answer: 1,
+              explanation: "References must link to text.",
+            },
+            {
+              q: "Best accuracy practice?",
+              options: [
+                "Trust tools",
+                "Manual checking",
+                "AI",
+                "Few references",
+              ],
+              answer: 1,
+              explanation: "Human verification is essential.",
+            },
+          ],
+        },
+        {
+          title: "Level 4 – Zotero & AI in Action",
+          time: 300,
+          questions: [
+            {
+              q: "Why is Zotero reliable?",
+              options: [
+                "Writes well",
+                "Uses structured metadata",
+                "Avoids APA",
+                "Removes responsibility",
+              ],
+              answer: 1,
+              explanation: "Structured metadata improves accuracy.",
+            },
+            {
+              q: "Main AI citation risk?",
+              options: ["Formatting", "Fabrication", "Speed", "Style"],
+              answer: 1,
+              explanation: "AI may invent sources.",
+            },
+            {
+              q: "Who is responsible for citations?",
+              options: ["AI", "Software", "Researcher", "Publisher"],
+              answer: 2,
+              explanation: "Responsibility always lies with the researcher.",
+            },
+            {
+              q: "What cannot be automated?",
+              options: [
+                "Drafting",
+                "Summarising",
+                "Verification",
+                "Formatting",
+              ],
+              answer: 2,
+              explanation: "Verification requires human judgement.",
+            },
+            {
+              q: "Why avoid blind trust in tools?",
+              options: ["Slower", "Errors propagate", "APA", "Cost"],
+              answer: 1,
+              explanation: "Errors undermine academic credibility.",
+            },
+            {
+              q: "If tools disagree, what do you do?",
+              options: [
+                "Trust AI",
+                "Trust Zotero",
+                "Check publisher",
+                "Ignore",
+              ],
+              answer: 2,
+              explanation: "Publisher metadata is authoritative.",
+            },
+            {
+              q: "Ethical AI-assisted referencing prioritises:",
+              options: [
+                "Automation",
+                "Efficiency",
+                "Human accountability",
+                "Creativity",
+              ],
+              answer: 2,
+              explanation: "Humans remain accountable.",
+            },
+            {
+              q: "A red flag in references is:",
+              options: [
+                "Missing italics",
+                "Unverifiable source",
+                "Spacing",
+                "Comma",
+              ],
+              answer: 1,
+              explanation: "Unverifiable sources indicate serious problems.",
+            },
+            {
+              q: "Why correct Zotero metadata?",
+              options: ["APA", "Accuracy", "AI", "Style"],
+              answer: 1,
+              explanation: "Accuracy affects verification.",
+            },
+            {
+              q: "Best overall principle?",
+              options: ["Speed", "Automation", "Human judgement", "AI output"],
+              answer: 2,
+              explanation: "Human judgement is essential.",
+            },
+          ],
+        },
+      ];
+
+      /* ================= STATE ================= */
+      let levelIndex = 0,
+        qIndex = 0;
+      let answers = levels.map((l) => Array(l.questions.length).fill(null));
+      let locked = levels.map((l) => Array(l.questions.length).fill(false));
+      let completed = Array(levels.length).fill(false);
+      let timerInt, timeLeft;
+
+      /* ================= SIDEBAR ================= */
+      const sidebar = document.getElementById("sidebar");
+      levels.forEach((l, i) => {
+        const d = document.createElement("div");
+        d.className = "nav-item" + (i === 0 ? " active unlocked" : "");
+        d.textContent = l.title;
+        d.onclick = () => loadLevel(i);
+        sidebar.appendChild(d);
+      });
+
+      /* ================= LOGIC ================= */
+      function loadLevel(i) {
+        if (i > levelIndex && !completed[levelIndex]) return;
+        levelIndex = i;
+        qIndex = 0;
+        [...sidebar.children].forEach((n, idx) => {
+          n.classList.toggle("active", idx === i);
+        });
+        startTimer();
+        render();
+      }
+
+      function startTimer() {
+        clearInterval(timerInt);
+        timeLeft = levels[levelIndex].time;
+        timerInt = setInterval(() => {
+          timeLeft--;
+          const t = document.getElementById("timer");
+          t.textContent = `⏱ ${timeLeft}s`;
+          t.classList.toggle("low", timeLeft < 30);
+          if (timeLeft <= 0) clearInterval(timerInt);
+        }, 1000);
+      }
+
+      function render() {
+        const q = levels[levelIndex].questions[qIndex];
+        document.getElementById("levelTitle").textContent =
+          levels[levelIndex].title;
+        document.getElementById("progressBar").style.width =
+          ((qIndex + 1) / levels[levelIndex].questions.length) * 100 + "%";
+        let html = `<div class="meta">Question ${qIndex + 1} of ${
+          levels[levelIndex].questions.length
+        }</div>
+            <div class="question">${q.q}</div>`;
+        q.options.forEach((o, i) => {
+          let cls = "option";
+          if (locked[levelIndex][qIndex]) {
+            if (i === q.answer) cls += " correct";
+            else if (answers[levelIndex][qIndex] === i) cls += " wrong";
+          }
+          html += `<div class="${cls}" onclick="selectAnswer(${i})">${o}</div>`;
+        });
+        if (locked[levelIndex][qIndex]) {
+          html += `<div class="feedback"><strong>Explanation:</strong><br>${q.explanation}</div>`;
+        }
+        document.getElementById("quiz").innerHTML = html;
+      }
+
+      function selectAnswer(i) {
+        if (locked[levelIndex][qIndex]) return;
+        answers[levelIndex][qIndex] = i;
+        locked[levelIndex][qIndex] = true;
+
+        if (answers[levelIndex].every((a) => a !== null)) {
+          completed[levelIndex] = true;
+          if (levelIndex < levels.length - 1) {
+            sidebar.children[levelIndex + 1].classList.add("unlocked");
+            setTimeout(() => loadLevel(levelIndex + 1), 600);
+          } else {
+            showFinal();
+          }
+        }
+        render();
+      }
+
+      function nextQ() {
+        if (qIndex < levels[levelIndex].questions.length - 1) {
+          qIndex++;
+          render();
+        }
+      }
+      function prevQ() {
+        if (qIndex > 0) {
+          qIndex--;
+          render();
+        }
+      }
+
+      function showFinal() {
+        clearInterval(timerInt);
+        document.getElementById("quiz").classList.add("hidden");
+        document.querySelector(".controls").classList.add("hidden");
+        let total = 0,
+          html = "<h2>Final Diagnostic Results</h2>";
+        levels.forEach((l, li) => {
+          let s = l.questions.reduce(
+            (a, q, qi) => a + (answers[li][qi] === q.answer ? 1 : 0),
+            0
+          );
+          total += s;
+          html += `<p><strong>${l.title}:</strong> ${s}/10</p>`;
+        });
+        html += `<hr><p><strong>Overall Score:</strong> ${total}/40</p>`;
+        const f = document.getElementById("final");
+        f.innerHTML = html;
+        f.classList.remove("hidden");
+      }
+
+      /* ================= INIT ================= */
+      loadLevel(0);
+    </script>
+  </body>
+</html>
